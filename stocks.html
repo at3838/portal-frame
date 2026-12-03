@@ -44,6 +44,23 @@
   .item .t{font-size:20px;line-height:1.35}
   .item .s{font-size:16px;color:#9aa4b2;margin-top:3px}
   footer{font-size:15px;color:#5c6675;text-align:right;padding-top:6px}
+  @media (max-width:760px){
+    html,body{overflow:auto;height:auto}
+    #wrap{height:auto;padding:12px 12px 16px}
+    header{flex-wrap:wrap;gap:2px 14px}
+    h1{font-size:22px}
+    #clock{font-size:30px}
+    #date{font-size:16px;margin-left:8px}
+    #status{font-size:15px;text-align:left;width:100%}
+    #indices{flex-wrap:wrap}
+    .idx{flex:1 1 28%}
+    .idx .p{font-size:20px}
+    .idx .c{font-size:16px;margin-left:5px}
+    #main{flex-direction:column;gap:14px}
+    #grid{grid-template-columns:1fr}
+    .row{font-size:19px}
+    #list{overflow:visible}
+  }
 </style>
 </head>
 <body>
