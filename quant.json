@@ -1,5 +1,5 @@
 {
- "updated": "12月14日 08:24",
+ "updated": "12月14日 08:35",
  "system": "Hybrid Quant · Agent 02",
  "revision": "90c02cc",
  "revision_at": "2026-11-30",
@@ -48,8 +48,8 @@
   },
   {
    "name": "VIX",
-   "price": 23.25,
-   "chg": -11.36
+   "price": 22.64,
+   "chg": -2.62
   }
  ]
 }
