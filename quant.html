@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<title>Quant 研究狀態</title>
+<style>
+  html,body{margin:0;padding:0;height:100%;background:#0b0e14;color:#e6e6e6;
+    font-family:-apple-system,"PingFang HK","Microsoft JhengHei",sans-serif;
+    overflow:hidden}
+  #wrap{height:100%;display:flex;flex-direction:column;padding:14px 20px 10px;
+    box-sizing:border-box}
+  header{display:flex;justify-content:space-between;align-items:baseline;
+    border-bottom:1px solid #2a3342;padding-bottom:8px}
+  h1{font-size:26px;margin:0;font-weight:600}
+  #clock{font-size:40px;font-weight:200;letter-spacing:2px}
+  #date{font-size:18px;color:#9aa4b2;margin-left:12px}
+  #status{font-size:18px;color:#9aa4b2;text-align:right}
+  #status b{color:#e6e6e6}
+  h2{font-size:19px;color:#9aa4b2;margin:16px 0 8px;font-weight:500}
+  .grid{display:flex;gap:10px}
+  .card{flex:1;background:#161b26;border-radius:8px;padding:10px 14px;min-width:0}
+  .card .n{font-size:17px;color:#9aa4b2}
+  .card .v{font-size:25px;font-weight:600;margin-top:3px;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .card .s{font-size:15px;color:#9aa4b2;margin-top:2px}
+  .up{color:#4ade80}
+  .down{color:#f87171}
+  .warn{color:#f5a623}
+  #tickers{font-size:18px;line-height:1.5;color:#c6cdd8;margin-top:4px}
+  footer{font-size:15px;color:#5c6675;text-align:right;padding-top:8px;margin-top:auto}
+  @media (max-width:760px){
+    html,body{overflow:auto;height:auto}
+    #wrap{height:auto;padding:12px 12px 16px}
+    header{flex-wrap:wrap;gap:2px 14px}
+    h1{font-size:22px}
+    #clock{font-size:30px}
+    #date{font-size:16px;margin-left:8px}
+    #status{font-size:15px;text-align:left;width:100%}
+    .grid{flex-wrap:wrap}
+    .card{flex:1 1 42%}
+    .card .v{font-size:21px}
+    footer{margin-top:14px}
+  }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <header>
+    <div><h1>Quant 研究狀態</h1></div>
+    <div><span id="clock"></span><span id="date"></span></div>
+    <div id="status"></div>
+  </header>
+
+  <h2>系統狀態 · Agent 02</h2>
+  <div class="grid" id="sys"></div>
+
+  <h2>市場</h2>
+  <div class="grid" id="mkt"></div>
+
+  <h2>研究活動 · 最新一輪</h2>
+  <div class="grid" id="res"></div>
+  <div id="tickers"></div>
+
+  <footer>每 10 分鐘自動更新 · 純讀取，不執行研究或交易</footer>
+</div>
+<script>
+function esc(s) {
+  return String(s == null ? '' : s).replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+function card(n, v, s, cls) {
+  return '<div class="card"><div class="n">' + esc(n) + '</div>' +
+    '<div class="v ' + (cls || '') + '">' + esc(v) + '</div>' +
+    (s ? '<div class="s">' + esc(s) + '</div>' : '') + '</div>';
+}
+function fmtChg(c) {
+  if (c == null) return '';
+  var cls = c > 0 ? 'up' : (c < 0 ? 'down' : '');
+  var sign = c > 0 ? '+' : '';
+  return ' <span class="' + cls + '">' + sign + c.toFixed(2) + '%</span>';
+}
+function render(d) {
+  document.getElementById('status').innerHTML =
+    '更新於 <b>' + esc(d.updated) + '</b>';
+  var sys = '';
+  sys += card('Agent 02 狀態', d.agent_status,
+    d.latest_run ? '最後運行 ' + d.latest_run + ' UTC' : '',
+    d.agent_status === '有失敗' ? 'warn' : 'up');
+  sys += card('系統版本', d.revision || '—',
+    d.revision_at ? 'commit ' + d.revision_at : '');
+  sys += card('研究範圍', 'S&P 500', '+ Nasdaq-100');
+  sys += card('報告總數', String(d.reports_total),
+    '最新一批 ' + (d.reports_latest_day || ''));
+  document.getElementById('sys').innerHTML = sys;
+
+  var mk = '';
+  for (var i = 0; i < d.market.length; i++) {
+    var m = d.market[i];
+    mk += '<div class="card"><div class="n">' + esc(m.name) + '</div>' +
+      '<div class="v">' + m.price.toLocaleString() + fmtChg(m.chg) +
+      '</div></div>';
+  }
+  document.getElementById('mkt').innerHTML =
+    mk || card('市場數據', '—', '等下一轉 stocks 更新');
+
+  var res = '';
+  res += card('已完成', String(d.done), '最新一輪', 'up');
+  res += card('失敗', String(d.failed), '最新一輪',
+    d.failed > 0 ? 'warn' : '');
+  res += card('今日報告', String(d.reports_today),
+    d.reports_latest_day || '');
+  res += card('PIT 違規', d.pit_violations == null ? '—' :
+    String(d.pit_violations),
+    'Auditor 最新一輪 · ' + d.pit_events + ' 隻',
+    d.pit_violations > 0 ? 'warn' : 'up');
+  document.getElementById('res').innerHTML = res;
+
+  document.getElementById('tickers').textContent =
+    d.tickers && d.tickers.length ?
+      '覆蓋股票：' + d.tickers.join(' · ') : '';
+}
+function loadData() {
+  var xhr = new XMLHttpRequest();
+  xhr.open('GET', 'quant.json?_=' + Date.now(), true);
+  xhr.onreadystatechange = function() {
+    if (xhr.readyState === 4 && xhr.status === 200) {
+      try { render(JSON.parse(xhr.responseText)); } catch (e) {}
+    }
+  };
+  xhr.send();
+}
+function tickClock() {
+  var n = new Date();
+  function p(x) { x = String(x); return x.length < 2 ? '0' + x : x; }
+  document.getElementById('clock').textContent =
+    p(n.getHours()) + ':' + p(n.getMinutes());
+  var week = ['星期日','星期一','星期二','星期三','星期四','星期五','星期六'];
+  document.getElementById('date').textContent =
+    (n.getMonth() + 1) + '月' + n.getDate() + '日  ' + week[n.getDay()];
+}
+tickClock(); setInterval(tickClock, 20000);
+loadData();
+setInterval(loadData, 60 * 1000);
+</script>
+</body>
+</html>
